@@ -56,6 +56,10 @@ namespace PRoCon.Service
             // Initialize file logging (console logging handled by the host)
             PRoConLogSetup.Initialize(enableConsole: false);
 
+            var gitLog = PRoConLog.CreateLogger("PRoCon.Service");
+            gitLog.LogInformation("Commit: {Branch}+{Hash}+{Date}", GitInfo.Branch, GitInfo.CommitHash, GitInfo.CommitDate);
+            gitLog.LogInformation("Is dirty build: {Dirty}", GitInfo.IsDirty);
+
             if (PRoConApplication.IsProcessOpen())
             {
                 _logger.LogWarning("PRoCon is already running. Service will not start a second instance.");

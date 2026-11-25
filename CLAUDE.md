@@ -202,6 +202,10 @@ GitHub Actions (`.github/workflows/build-and-release.yml`):
 - **Tag push (`v*`)**: Build, create ZIP with checksums, publish GitHub Release
 - Version stamped from git tag into `src/VersionInfo.cs`
 
+## Build Metadata
+
+`Directory.Build.targets` generates an internal `GitInfo` class for every project at build time (branch, short commit hash, commit date, dirty flag) and appends it to `InformationalVersion` as `+branch+hash+date` on top of the semver from `Directory.Build.props`. The generated source lives in `obj/`; outside a git checkout the values fall back to `unknown`. Startup logs and the UI version/about text expose the same data.
+
 ## Publish Configuration
 
 All projects use `DebugType=embedded` (no loose `.pdb` files). `PRoCon.UI.csproj` has:

@@ -26,6 +26,8 @@ namespace PRoCon.Console
             bool interactive = !HasFlag(args, "--no-interactive");
             PRoConLogSetup.Initialize(enableConsole: !interactive);
             var logger = PRoConLog.CreateLogger("PRoCon.Console");
+            logger.LogInformation("Commit: {Branch}+{Hash}+{Date}", GitInfo.Branch, GitInfo.CommitHash, GitInfo.CommitDate);
+            logger.LogInformation("Is dirty build: {Dirty}", GitInfo.IsDirty);
 
             int connectionInterrupts = 0;
             int maxConnectionInterrupts = 5;

@@ -91,6 +91,8 @@
                      Foreground="{DynamicResource PrimaryBrush}" />
           <TextBlock Name="VersionText" Text="PRoCon Frostbite v2.0.0"
                      Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14" FontWeight="SemiBold" />
+          <TextBlock Name="GitInfoText" Text=""
+                     Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" />
           <TextBlock Text="Open-source RCON tool for Frostbite game servers."
                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
           <TextBlock Text="Supports BF3, BF4, BFBC2, BFH, and MOH:W."

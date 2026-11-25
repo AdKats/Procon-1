@@ -291,6 +291,10 @@ namespace PRoCon.UI.Views
             {
                 PRoCon.Core.Logging.PRoConLogSetup.Initialize(enableConsole: true);
 
+                var log = PRoConLog.CreateLogger("PRoCon.UI");
+                log.LogInformation("Commit: {Branch}+{Hash}+{Date}", GitInfo.Branch, GitInfo.CommitHash, GitInfo.CommitDate);
+                log.LogInformation("Is dirty build: {Dirty}", GitInfo.IsDirty);
+
                 // Create panel instances
                 _mapListPanel = new MapListPanel();
                 _banListPanel = new BanListPanel();
@@ -477,12 +481,12 @@ namespace PRoCon.UI.Views
                     string infoVersion = System.Reflection.Assembly.GetEntryAssembly()?
                         .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?
                         .InformationalVersion ?? "2.0.0";
-                    // Strip build metadata (+commit hash) that .NET appends
+                    // Strip git metadata appended to InformationalVersion by Directory.Build.targets
                     int plusIdx = infoVersion.IndexOf('+');
                     if (plusIdx >= 0)
                         infoVersion = infoVersion.Substring(0, plusIdx);
                     var versionRun = Avalonia.Controls.NameScope.GetNameScope(this)?.Find<Avalonia.Controls.Documents.Run>("VersionRun");
-                    if (versionRun != null) versionRun.Text = $"v{infoVersion}";
+                    if (versionRun != null) versionRun.Text = $"v{infoVersion}-{GitInfo.CommitShortHash}";
                 }
                 catch { }
             }

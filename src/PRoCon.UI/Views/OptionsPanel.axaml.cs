@@ -125,7 +125,7 @@ namespace PRoCon.UI.Views
                 string vStr = Assembly.GetEntryAssembly()?
                     .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
                     .InformationalVersion;
-                // Strip build metadata (+commit hash) that .NET appends
+                // Strip git metadata appended to InformationalVersion by Directory.Build.targets
                 if (!string.IsNullOrEmpty(vStr))
                 {
                     int plusIdx = vStr.IndexOf('+');
@@ -137,6 +137,14 @@ namespace PRoCon.UI.Views
                     vStr = ver != null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.0.0";
                 }
                 versionText.Text = $"PRoCon Frostbite v{vStr}";
+            }
+
+            var gitInfoText = this.FindControl<TextBlock>("GitInfoText");
+            if (gitInfoText != null)
+            {
+                gitInfoText.Text = $"Branch: {GitInfo.Branch}\n" +
+                                   $"Commit: {GitInfo.CommitHash}+{GitInfo.CommitDate}\n" +
+                                   $"Is dirty build: {GitInfo.IsDirty}";
             }
 
             // Runtime info

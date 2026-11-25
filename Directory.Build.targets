@@ -1,0 +1,60 @@
+<Project>
+	<!--
+		Cross platform GitInfo implementation, this is done this way to be cross platform (GitInfo tends to act funny when cross-compiling)
+	-->
+	<PropertyGroup>
+		<!-- Git info is appended to InformationalVersion by GenerateGitInfo below -->
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+	</PropertyGroup>
+
+	<Target Name="GenerateGitInfo" BeforeTargets="GetAssemblyAttributes;CoreCompile">
+		<PropertyGroup>
+			<_GitDateFmt Condition="$([MSBuild]::IsOsPlatform('Windows'))">%25%25cd</_GitDateFmt>
+			<_GitDateFmt Condition="!$([MSBuild]::IsOsPlatform('Windows'))">%25cd</_GitDateFmt>
+		</PropertyGroup>
+
+		<Exec Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+			<Output TaskParameter="ConsoleOutput" PropertyName="_GitHash" />
+		</Exec>
+		<Exec Command="git show -s --date=short --format=$(_GitDateFmt)" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+			<Output TaskParameter="ConsoleOutput" PropertyName="_GitDate" />
+		</Exec>
+		<Exec Command="git rev-parse --abbrev-ref HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+			<Output TaskParameter="ConsoleOutput" PropertyName="_GitBranch" />
+		</Exec>
+		<Exec Command="git diff --quiet HEAD" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+			<Output TaskParameter="ExitCode" PropertyName="_GitDirtyExitCode" />
+		</Exec>
+
+		<PropertyGroup>
+			<_GitHash Condition="'$(_GitHash)' == ''">unknown</_GitHash>
+			<_GitDate Condition="'$(_GitDate)' == ''">unknown</_GitDate>
+			<_GitBranch Condition="'$(_GitBranch)' == ''">unknown</_GitBranch>
+			<_GitIsDirty Condition="'$(_GitDirtyExitCode)' != '0'">true</_GitIsDirty>
+			<_GitIsDirty Condition="'$(_GitIsDirty)' != 'true'">false</_GitIsDirty>
+			<!-- Keep the semver from Directory.Build.props (stamped from release tags in CI) and append git metadata -->
+			<InformationalVersion>$(InformationalVersion)+$(_GitBranch)+$(_GitHash)+$(_GitDate)</InformationalVersion>
+		</PropertyGroup>
+
+		<Message Text="$(MSBuildProjectName) GitInfo: hash=$(_GitHash) date=$(_GitDate) branch=$(_GitBranch) dirty=$(_GitIsDirty)" Importance="normal" />
+
+		<ItemGroup>
+			<_GitLine Include="// Auto-generated" />
+			<_GitLine Include="using System%3B" />
+			<_GitLine Include="internal static class GitInfo" />
+			<_GitLine Include="{" />
+			<_GitLine Include="    public const string Branch = &quot;$(_GitBranch)&quot;%3B" />
+			<_GitLine Include="    public const string CommitHash = &quot;$(_GitHash)&quot;%3B" />
+			<_GitLine Include="    public const string CommitDate = &quot;$(_GitDate)&quot;%3B" />
+			<_GitLine Include="    public const bool IsDirty = $(_GitIsDirty)%3B" />
+			<_GitLine Include="    public static string CommitShortHash =&gt; CommitHash.Length &gt;= 7 ? CommitHash[..7] : CommitHash%3B" />
+			<_GitLine Include="}" />
+		</ItemGroup>
+
+		<WriteLinesToFile File="$(IntermediateOutputPath)GitInfo.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="@(_GitLine)" />
+
+		<ItemGroup>
+			<Compile Include="$(IntermediateOutputPath)GitInfo.g.cs" />
+		</ItemGroup>
+	</Target>
+</Project>
