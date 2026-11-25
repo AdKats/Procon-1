@@ -82,24 +82,6 @@
         </StackPanel>
       </Border>
 
-      <!-- What's New -->
-      <Border Background="{DynamicResource SurfaceBrush}"
-              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-              CornerRadius="3" Padding="16" Margin="0,0,0,12">
-        <StackPanel Spacing="8">
-          <TextBlock Name="WhatsNewSectionLabel" Text="What's New" FontSize="15" FontWeight="SemiBold"
-                     Foreground="{DynamicResource PrimaryBrush}" />
-          <TextBlock Text="View release notes and changelog for recent PRoCon versions."
-                     Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" />
-          <Button Name="ViewReleaseNotesButton" Content="VIEW RELEASE NOTES"
-                  Background="{DynamicResource ButtonSecondaryBrush}"
-                  Foreground="{DynamicResource ButtonSecondaryTextBrush}"
-                  Padding="12,6" CornerRadius="3" FontSize="10" FontWeight="SemiBold"
-                  HorizontalAlignment="Left"
-                  Click="OnOpenWhatsNew" />
-        </StackPanel>
-      </Border>
-
       <!-- About -->
       <Border Background="{DynamicResource SurfaceBrush}"
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
@@ -122,14 +104,8 @@
           <TextBlock Text="Licensed under GPLv3."
                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-            <Button Name="CheckUpdateButton" Content="CHECK FOR UPDATES"
-                    Background="{DynamicResource ButtonSecondaryBrush}"
-                    Foreground="{DynamicResource ButtonSecondaryTextBrush}"
-                    Padding="12,5" CornerRadius="3" FontSize="10" FontWeight="SemiBold"
-                    Click="OnCheckForUpdates" />
-            <TextBlock Name="UpdateCheckStatusText" Text=""
-                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
-                       VerticalAlignment="Center" />
+            <TextBlock Text="Licensed under GPLv3."
+                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" />
           </StackPanel>
         </StackPanel>
       </Border>

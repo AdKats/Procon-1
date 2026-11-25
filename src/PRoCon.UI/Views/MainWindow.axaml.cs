@@ -37,11 +37,6 @@ namespace PRoCon.UI.Views
         private DispatcherTimer _playerListTimer;
         private readonly Dictionary<string, ConnectionHealthTracker> _healthTrackers = new Dictionary<string, ConnectionHealthTracker>(StringComparer.OrdinalIgnoreCase);
 
-        // Update checker
-        private PRoCon.Core.Updates.UpdateChecker _updateChecker;
-        private string _pendingInstallerPath;
-        private string _appVersion = "2.0.0";
-
         // Console command history & autocomplete
         private readonly List<string> _commandHistory = new List<string>();
         private int _historyIndex = -1;
@@ -146,12 +141,6 @@ namespace PRoCon.UI.Views
         private Grid _teamGrid;
         private TextBox _consoleInput;
         private ListBox _consoleSuggestions;
-        private Border _updateBanner;
-        private TextBlock _updateBannerText;
-        private Avalonia.Controls.ProgressBar _updateProgressBar;
-        private Button _updateInstallButton;
-        private Button _updateLaterButton;
-
         // Array-cached controls for indexed lookups
         private Border[] _tabs; // Tab0..Tab13
         private ListBox[] _teamLists; // TeamList1..TeamList4
@@ -247,11 +236,6 @@ namespace PRoCon.UI.Views
             _teamGrid = this.FindControl<Grid>("TeamGrid");
             _consoleInput = this.FindControl<TextBox>("ConsoleInput");
             _consoleSuggestions = this.FindControl<ListBox>("ConsoleSuggestions");
-            _updateBanner = this.FindControl<Border>("UpdateBanner");
-            _updateBannerText = this.FindControl<TextBlock>("UpdateBannerText");
-            _updateProgressBar = this.FindControl<Avalonia.Controls.ProgressBar>("UpdateProgressBar");
-            _updateInstallButton = this.FindControl<Button>("UpdateInstallButton");
-            _updateLaterButton = this.FindControl<Button>("UpdateLaterButton");
 
             // Array-cached controls
             _tabs = new Border[16];
@@ -326,8 +310,6 @@ namespace PRoCon.UI.Views
                 _punkBusterPanel = new PunkBusterPanel();
                 _textChatModerationPanel = new TextChatModerationPanel();
                 _optionsPanel = new OptionsPanel();
-                _optionsPanel.OnForceUpdateCheck = () => _updateChecker?.ForceCheck();
-                _optionsPanel.OnOpenWhatsNewDialog = () => OnWhatsNewClick(null, null);
                 _optionsPanel.OnLanguageSwitched = OnLanguageSwitched;
             }
             catch (Exception ex)
@@ -350,7 +332,6 @@ namespace PRoCon.UI.Views
         protected override void OnClosing(Avalonia.Controls.WindowClosingEventArgs e)
         {
             _playerListTimer?.Stop();
-            _updateChecker?.Dispose();
 
             // Cancel all pending retry tasks
             foreach (var cts in _retryTokens.Values)
@@ -500,24 +481,10 @@ namespace PRoCon.UI.Views
                     int plusIdx = infoVersion.IndexOf('+');
                     if (plusIdx >= 0)
                         infoVersion = infoVersion.Substring(0, plusIdx);
-                    _appVersion = infoVersion;
                     var versionRun = Avalonia.Controls.NameScope.GetNameScope(this)?.Find<Avalonia.Controls.Documents.Run>("VersionRun");
-                    if (versionRun != null) versionRun.Text = $"v{_appVersion}";
-
-                    // Only run update checker for tagged releases (contain a hyphen like "2.0.0-alpha.8")
-                    // Dev builds report "2.0.0" which will never match a release tag
-                    bool isTaggedRelease = infoVersion.Contains("-");
-                    if (isTaggedRelease)
-                    {
-                        _updateChecker = new PRoCon.Core.Updates.UpdateChecker(infoVersion, includePreReleases: true);
-                        _updateChecker.UpdateAvailable += OnUpdateAvailable;
-                        _updateChecker.StartPeriodicCheck();
-                    }
-                    // Show What's New dialog after a short delay if version is newer than dismissed
-                    Avalonia.Threading.DispatcherTimer.RunOnce(() => ShowWhatsNewIfNeeded(),
-                        TimeSpan.FromSeconds(2));
+                    if (versionRun != null) versionRun.Text = $"v{infoVersion}";
                 }
-                catch { /* Update checker init failure must not block startup */ }
+                catch { }
             }
             catch (Exception ex)
             {
@@ -562,144 +529,6 @@ namespace PRoCon.UI.Views
             // Refresh dashboard cards every 5 seconds when visible
             if (_disconnectedOverlay?.IsVisible == true && now.Second % 5 == 0)
                 RefreshDashboardCards();
-        }
-
-        // --- Update Checker ---
-
-        private void OnUpdateAvailable(PRoCon.Core.Updates.UpdateInfo update)
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                ShowUpdateBanner($"PRoCon {update.Version} is available — downloading...");
-                _ = DownloadAndPromptUpdate(update);
-            });
-        }
-
-        private async System.Threading.Tasks.Task DownloadAndPromptUpdate(PRoCon.Core.Updates.UpdateInfo update)
-        {
-            try
-            {
-                var progress = new Progress<double>(p =>
-                {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (_updateProgressBar != null)
-                        {
-                            _updateProgressBar.IsVisible = true;
-                            _updateProgressBar.Value = p * 100;
-                        }
-                    });
-                });
-
-                string installerPath = await _updateChecker.DownloadInstallerAsync(update, progress);
-
-                if (!string.IsNullOrEmpty(installerPath) && System.IO.File.Exists(installerPath))
-                {
-                    _pendingInstallerPath = installerPath;
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        ShowUpdateBanner($"PRoCon {update.Version} ready to install");
-                        if (_updateProgressBar != null) _updateProgressBar.IsVisible = false;
-                        if (_updateInstallButton != null) _updateInstallButton.IsVisible = true;
-                        if (_updateLaterButton != null) _updateLaterButton.IsVisible = true;
-                    });
-                }
-                else
-                {
-                    Dispatcher.UIThread.Post(() =>
-                        ShowUpdateBanner($"PRoCon {update.Version} available — visit GitHub to download"));
-                }
-            }
-            catch
-            {
-                Dispatcher.UIThread.Post(() =>
-                    ShowUpdateBanner($"PRoCon {update.Version} available — visit GitHub to download"));
-            }
-        }
-
-        private void ShowUpdateBanner(string message)
-        {
-            if (_updateBanner != null)
-                _updateBanner.IsVisible = true;
-            if (_updateBannerText != null)
-                _updateBannerText.Text = message;
-        }
-
-        // --- What's New ---
-
-        private async void ShowWhatsNewIfNeeded()
-        {
-            if (_updateChecker == null) return;
-
-            try
-            {
-                string dismissed = _application?.OptionsSettings?.DismissedChangelogVersion ?? "";
-                bool shouldShow = string.IsNullOrEmpty(dismissed);
-
-                if (!shouldShow && PRoCon.Core.Updates.SemanticVersion.TryParse(_appVersion, out var current)
-                    && PRoCon.Core.Updates.SemanticVersion.TryParse(dismissed, out var dismissedVer))
-                {
-                    shouldShow = current > dismissedVer;
-                }
-
-                if (!shouldShow) return;
-
-                var releases = await _updateChecker.GetRecentReleasesAsync();
-                if (releases == null || releases.Count == 0) return;
-
-                var dialog = new WhatsNewDialog(releases, _appVersion)
-                {
-                    IsFirstShow = true,
-                    OnDismiss = () =>
-                    {
-                        if (_application?.OptionsSettings != null)
-                            _application.OptionsSettings.DismissedChangelogVersion = _appVersion;
-                    }
-                };
-                await dialog.ShowDialog(this);
-            }
-            catch { }
-        }
-
-        private async void OnWhatsNewClick(object sender, Avalonia.Input.PointerPressedEventArgs e)
-        {
-            if (_updateChecker == null) return;
-
-            try
-            {
-                var releases = await _updateChecker.GetRecentReleasesAsync();
-                if (releases == null || releases.Count == 0) return;
-
-                var dialog = new WhatsNewDialog(releases, _appVersion)
-                {
-                    IsFirstShow = false
-                };
-                await dialog.ShowDialog(this);
-            }
-            catch { }
-        }
-
-        private void OnUpdateInstall(object sender, RoutedEventArgs e)
-        {
-            if (!string.IsNullOrEmpty(_pendingInstallerPath) && System.IO.File.Exists(_pendingInstallerPath))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = _pendingInstallerPath,
-                        UseShellExecute = true
-                    });
-                    Close();
-                }
-                catch { }
-            }
-        }
-
-        private void OnUpdateLater(object sender, RoutedEventArgs e)
-        {
-            if (_updateBanner != null)
-                _updateBanner.IsVisible = false;
         }
 
         private void EnsureServer(string host, ushort port, string password, bool autoConnect = true)
@@ -1358,7 +1187,7 @@ namespace PRoCon.UI.Views
             // Deselect server, show landing page
             _selectedServer = null;
             ClearServerContext();
-            UpdateStatus("TextSecondaryBrush", $"PRoCon Frostbite v{_appVersion}");
+            UpdateStatus("TextSecondaryBrush", $"PRoCon Frostbite v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.0.0"}");
             UpdateSidebarButtons();
             UpdateContentVisibility();
             RefreshDashboardCards();
