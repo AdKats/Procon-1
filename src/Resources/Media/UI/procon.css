@@ -11,7 +11,7 @@
 }
 
 body {
-	background: #5f5e5e url('images/body-bg.png') repeat-x scroll;
+	background: #5f5e5e url('images/body-bg.webp') repeat-x scroll;
 	font-family:Tahoma;
 	font-size:11px;
 	color:#2C2C29;
@@ -32,7 +32,7 @@ div#content {
 }
 
 div#mainheader {
-	background-image:url(images/headerimage.png);
+	background-image:url(images/headerimage.webp);
 	background-repeat:no-repeat;
 	height:100px;
 	cursor:pointer;
@@ -41,7 +41,7 @@ div#mainheader {
 div#mainbody {
 	position:absolute;
 	background-color:#FFF;
-	/*background-image:url(images/sidebarbg.jpg);*/
+	/*background-image:url(images/sidebarbg.webp);*/
 	background-position:right;
 	background-repeat:repeat-y;
 	border:1px solid #DDD;
@@ -71,7 +71,7 @@ div#sidebar {
 }
 
 .mainitemheader {
-	background-image:url(images/itemheader.jpg);
+	background-image:url(images/itemheader.webp);
 	background-repeat:repeat-x;
 	height:25px;
 	font-weight:bold;
@@ -118,7 +118,7 @@ div #pStartPage-lblNoConnections {
 div#pStartPage-divConnections {
 	padding:10px;
 	
-    background-image: url( 'images/frostbite.png' );
+    background-image: url( 'images/frostbite.webp' );
     background-repeat: no-repeat;
     background-position: right bottom;
 }
@@ -134,7 +134,7 @@ div#pStartPage-lblConnectionsSummary {
 }
 
 #pStartPage-tblConnections tbody tr:hover { 
-    background-image: url( 'images/connection-bg.png' );
+    background-image: url( 'images/connection-bg.webp' );
     background-repeat: repeat-y;
     background-position: left;
 /* background: #f2f2f2; */
@@ -388,7 +388,7 @@ fieldset {
 
 .idleField {
     border: solid 1px #000000;
-    background-image: url( 'images/form-bg.png' );
+    background-image: url( 'images/form-bg.webp' );
     background-repeat: repeat-x;
     background-position: top;
 	padding: 2px;
@@ -398,7 +398,7 @@ fieldset {
 input[type="text"], input[type="password"], textarea, select, option
 {
     border: solid 1px #000000;
-    background-image: url( 'images/form-bg.png' );
+    background-image: url( 'images/form-bg.webp' );
     background-repeat: repeat-x;
     background-position: top;
 }

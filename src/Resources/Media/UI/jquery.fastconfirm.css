@@ -26,7 +26,7 @@
 .fast_confirm .fast_confirm_top {
 	width: 26px;
 	height: 13px;
-	background: url('images/jquery.fastconfirm-1.0/fast_confirm_top.png');
+	background: url('images/jquery.fastconfirm-1.0/fast_confirm_top.webp');
 	position: absolute;
 	top: -11px;
 }
@@ -34,7 +34,7 @@
 .fast_confirm .fast_confirm_right {
 	width: 13px;
 	height: 26px;
-	background: url('images/jquery.fastconfirm-1.0/fast_confirm_right.png');
+	background: url('images/jquery.fastconfirm-1.0/fast_confirm_right.webp');
 	position: absolute;
 	right: -11px;
 }
@@ -42,7 +42,7 @@
 .fast_confirm .fast_confirm_bottom {
 	width: 26px;
 	height: 13px;
-	background: url('images/jquery.fastconfirm-1.0/fast_confirm_bottom.png');
+	background: url('images/jquery.fastconfirm-1.0/fast_confirm_bottom.webp');
 	position: absolute;
 	bottom: -11px;
 }
@@ -50,7 +50,7 @@
 .fast_confirm .fast_confirm_left {
 	width: 13px;
 	height: 26px;
-	background: url('images/jquery.fastconfirm-1.0/fast_confirm_left.png');
+	background: url('images/jquery.fastconfirm-1.0/fast_confirm_left.webp');
 	position: absolute;
 	left: -11px;
 }

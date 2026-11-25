@@ -71,8 +71,8 @@ function fnUpdateConnectionsList(jsonConnectionData) {
 		
 		jQuery(this).fastConfirm({
 			position: "bottom",
-			proceedImage: "images/online.png",
-			cancelImage: "images/error.png",
+			proceedImage: "images/online.webp",
+			cancelImage: "images/error.webp",
 			questionText: m_pStartPage_lblDeleteConnection,
 			onProceed: function(trigger) {
 				window.external.DeleteConnection(jQuery(trigger).attr('hostnameport'))
@@ -104,7 +104,7 @@ function UpdateRssMonthlySummaryFeed(rssData) {
 }
 */
 function LoadingRssFeed() {
-	var loadingHtml = "<p class='loading'><img src='images/rss-animated.gif' width='16px' height='16px'> Loading...</p>";
+	var loadingHtml = "<p class='loading'><img src='images/rss-animated.webp' width='16px' height='16px'> Loading...</p>";
 
 	jQuery("#rssFeed").html(loadingHtml);
 	//jQuery("#donateWall").html(loadingHtml);
@@ -383,19 +383,19 @@ function fnGetStatusHTML(iStatusCode, sStatusLocalized, bAnimateIt) {
 	var sStatusHTML = '';
 
 	if ((iStatusCode == 1 || iStatusCode == 4) && bAnimateIt == true) {
-		sStatusHTML = '<img src="images/ajax-loader.gif" width="16" height="16"/>';
+		sStatusHTML = '<img src="images/ajax-loader.webp" width="16" height="16"/>';
 	}
 	else if ((iStatusCode == 1 || iStatusCode == 4) && bAnimateIt == false) {
-		sStatusHTML = '<img src="images/information-button.png" width="16" height="16"/>';
+		sStatusHTML = '<img src="images/information-button.webp" width="16" height="16"/>';
 	}
 	else if (iStatusCode == 2 || iStatusCode == 5 || iStatusCode == 7) {
-		sStatusHTML = '<img src="images/online.png">';
+		sStatusHTML = '<img src="images/online.webp">';
 	}
 	else if (iStatusCode == 3 || iStatusCode == 6) {
-		sStatusHTML = '<img src="images/error.png">';
+		sStatusHTML = '<img src="images/error.webp">';
 	}
 	else if (iStatusCode == 8) {
-		sStatusHTML = '<img src="images/datatables/new.png">';
+		sStatusHTML = '<img src="images/datatables/new.webp">';
 	}
 
 	sStatusHTML += ' ' + sStatusLocalized;
@@ -414,7 +414,7 @@ function UpdatePackageList(sPackageList) {
 		if (aUidTableRows[aPackageList[row]["uid"]] == undefined) {
 			aUidTableRows[aPackageList[row]["uid"]] = jQuery('#pStartPage-tblPackages').dataTable().fnAddData(
 				[
-					"<img src='images/datatables/details_open.png'>",
+					"<img src='images/datatables/details_open.webp'>",
 					aPackageList[row]["uid"],
 					fnGetPackageTypeHTML(aPackageList[row]["type"], aPackageList[row]["type_loc"]),
 					aPackageList[row]["name"],
@@ -443,12 +443,12 @@ function UpdatePackageList(sPackageList) {
 				var aData = oTable.fnGetData( this );
 				
 				if ( drop_image.attr("src").match('details_close') ) {
-					drop_image.attr("src", "images/datatables/details_open.png");
+					drop_image.attr("src", "images/datatables/details_open.webp");
 					oTable.fnClose(this);
 				}
 				else {
-					drop_image.attr("src", "images/datatables/details_close.png");
-					//drop_image.src = "../examples_support/details_close.png";
+					drop_image.attr("src", "images/datatables/details_close.webp");
+					//drop_image.src = "../examples_support/details_close.webp";
 					oTable.fnOpen(this, fnFormatDetails(oTable, this), aData[1] + '_details' );
 				}
 			} );
@@ -573,7 +573,7 @@ function fnFormatDetails(oTable, nTr)
 	// Only show the uninstall button if the package is currentely uninstalled or updated
 	// IF statuscode == PackageManager.PACKAGE_STATUSCODE_NOTINSTALLED
 	if (aData[14] == 0 || aData[14] == 8) {
-		sOut += '<div class="buttons"><a href="#" class="positive" onClick="window.external.InstallPackage(\'' + aData[1] + '\')"><img src="images/datatables/package_download.png" alt=""/>' +  oSettings.aoColumns[17].nTh.innerHTML + ' (' +  aData[15] + ')</a></div>';
+		sOut += '<div class="buttons"><a href="#" class="positive" onClick="window.external.InstallPackage(\'' + aData[1] + '\')"><img src="images/datatables/package_download.webp" alt=""/>' +  oSettings.aoColumns[17].nTh.innerHTML + ' (' +  aData[15] + ')</a></div>';
 	}
 	else if (aData[16].length > 0) {
 		sOut += '<p><span class="package_uid_details_detail-title">' + oSettings.aoColumns[16].nTh.innerHTML + '...</span><br/>' + aData[16] + '<p/>';
