@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>PRoCon.UI</RootNamespace>
     <AssemblyName>PRoCon.UI</AssemblyName>
     <OutputPath>..\..\builds\$(Configuration)\</OutputPath>
@@ -18,14 +18,18 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>embedded</DebugType>
+    <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.2.3" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
-    <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.3" />
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Wayland" Version="12.1.6" />
+    <!-- Avalonia 12 FreeDesktop requires Tmds.DBus.Protocol >= 0.94.1
+         (also clears the old GHSA-xrw6-gwf8-vvr9 advisory). -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,6 +44,52 @@
   <ItemGroup>
     <AvaloniaResource Include="procon.ico" />
     <AvaloniaResource Include="Assets\myrcon_logo.png" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Services\ConsoleFileLogger.cs" />
+    <Compile Include="Services\Loc.cs" />
+    <Compile Include="Views\AccountsPanel.axaml.cs" />
+    <Compile Include="Views\AddServerDialog.axaml.cs" />
+    <Compile Include="Views\BanListPanel.axaml.cs" />
+    <Compile Include="Views\EventsPanel.axaml.cs" />
+    <Compile Include="Views\LayerPanel.axaml.cs" />
+    <Compile Include="Views\MainWindow.axaml.cs" />
+    <Compile Include="Views\MapListPanel.axaml.cs" />
+    <Compile Include="Views\OptionsPanel.axaml.cs" />
+    <Compile Include="Views\PlayerActionsPanel.axaml.cs" />
+    <Compile Include="Views\PluginsPanel.axaml.cs" />
+    <Compile Include="Views\PunkBusterPanel.axaml.cs" />
+    <Compile Include="Views\ReservedSlotsPanel.axaml.cs" />
+    <Compile Include="Views\ServerSettingsPanel.axaml.cs" />
+    <Compile Include="Views\SettingsDialog.axaml.cs" />
+    <Compile Include="Views\SpectatorListPanel.axaml.cs" />
+    <Compile Include="Views\TextChatModerationPanel.axaml.cs" />
+    <Compile Include="Views\TextInputDialog.axaml.cs" />
+    <Compile Include="Models\PlayerDisplayInfo.cs" />
+    <Compile Include="Models\RconCommandDefs.cs" />
+    <Compile Include="Models\ServerEntry.cs" />
+    <Compile Include="Models\SquadHeaderItem.cs" />
+    <Compile Include="App.axaml.cs" />
+    <EmbeddedResource Remove="**\*.resx" />
+    <AvaloniaXaml Remove="**\*.axaml" />
+    <AvaloniaXaml Remove="**\*.paml" />
+    <AvaloniaXaml Include="App.axaml" />
+    <AvaloniaXaml Include="Views\AccountsPanel.axaml" />
+    <AvaloniaXaml Include="Views\AddServerDialog.axaml" />
+    <AvaloniaXaml Include="Views\BanListPanel.axaml" />
+    <AvaloniaXaml Include="Views\EventsPanel.axaml" />
+    <AvaloniaXaml Include="Views\LayerPanel.axaml" />
+    <AvaloniaXaml Include="Views\MainWindow.axaml" />
+    <AvaloniaXaml Include="Views\MapListPanel.axaml" />
+    <AvaloniaXaml Include="Views\OptionsPanel.axaml" />
+    <AvaloniaXaml Include="Views\PlayerActionsPanel.axaml" />
+    <AvaloniaXaml Include="Views\PluginsPanel.axaml" />
+    <AvaloniaXaml Include="Views\PunkBusterPanel.axaml" />
+    <AvaloniaXaml Include="Views\ReservedSlotsPanel.axaml" />
+    <AvaloniaXaml Include="Views\ServerSettingsPanel.axaml" />
+    <AvaloniaXaml Include="Views\SettingsDialog.axaml" />
+    <AvaloniaXaml Include="Views\SpectatorListPanel.axaml" />
+    <AvaloniaXaml Include="Views\TextChatModerationPanel.axaml" />
+    <AvaloniaXaml Include="Views\TextInputDialog.axaml" />
   </ItemGroup>
 
   <!-- Exclude plugin-referenced DLLs from single-file bundling so they remain

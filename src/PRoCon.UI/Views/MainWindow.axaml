@@ -10,7 +10,6 @@
         Background="{DynamicResource BackgroundBrush}"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="36"
         SystemDecorations="BorderOnly">
 
@@ -228,16 +227,13 @@
           <TextBlock Name="ConnectionCountText" Text="0 connections"
                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="9" />
         </StackPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12"
-                    VerticalAlignment="Center">
-          <TextBlock Name="WhatsNewLink" Text="What's New" FontSize="9"
-                     Foreground="{DynamicResource TextSecondaryBrush}"
-                     Cursor="Hand" PointerPressed="OnWhatsNewClick" />
-          <TextBlock Foreground="{DynamicResource TextDisabledBrush}" FontSize="9">
-            <Run Text="PRoCon" /><Run Text=" " />
-            <Run x:Name="VersionRun" Text="" Foreground="{DynamicResource TextSecondaryBrush}" />
-          </TextBlock>
-        </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12"
+                      VerticalAlignment="Center">
+            <TextBlock Foreground="{DynamicResource TextDisabledBrush}" FontSize="9">
+              <Run Text="PRoCon" /><Run Text=" " />
+              <Run x:Name="VersionRun" Text="" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </TextBlock>
+          </StackPanel>
       </DockPanel>
     </Border>
 
@@ -246,28 +242,7 @@
     <!-- ═══════════════════════════════════════════ -->
     <DockPanel>
 
-      <!-- Update Banner -->
-      <Border DockPanel.Dock="Top" Name="UpdateBanner" IsVisible="False"
-              Background="{DynamicResource ButtonPrimaryGradient}"
-              BorderBrush="{DynamicResource GlassBorderBrush}"
-              BorderThickness="0,0,0,1" Padding="12,6">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <ProgressBar Name="UpdateProgressBar" IsVisible="False" Width="120" Height="4"
-                         Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center"
-                         Foreground="{DynamicResource PrimaryBrush}" />
-            <Button Name="UpdateInstallButton" Content="INSTALL" IsVisible="False"
-                    Click="OnUpdateInstall" Padding="10,4" FontSize="9" />
-            <Button Name="UpdateLaterButton" Content="LATER" IsVisible="False"
-                    Click="OnUpdateLater" Padding="10,4" FontSize="9"                     Classes="secondary" />
-          </StackPanel>
-          <TextBlock Name="UpdateBannerText" Text=""
-                     Foreground="{DynamicResource PrimaryBrush}" FontSize="10"
-                     VerticalAlignment="Center" />
-        </DockPanel>
-      </Border>
-
-      <!-- ═══════════════════════════════════════════ -->
+      <!-- ══════════════════════════════════════════════════════ -->
       <!-- SERVER SIDEBAR: Discord-style vertical icons -->
       <!-- ═══════════════════════════════════════════ -->
       <Border DockPanel.Dock="Left" Width="72"

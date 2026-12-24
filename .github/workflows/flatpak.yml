@@ -1,0 +1,50 @@
+name: Build Flatpak
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-flatpak:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder make python3 git
+
+      - name: Install SDKs
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive --assumeyes flathub \
+          org.freedesktop.Sdk//26.08 \
+          org.freedesktop.Platform//26.08 \
+          org.freedesktop.Sdk.Extension.dotnet10//26.08
+
+      - name: Build Flatpak
+        run: |
+          make -C src/PRoCon.UI/packaging/flatpak regenerate-sources
+          flatpak-builder --force-clean --disable-rofiles-fuse \
+            --repo=flatpak-repo \
+            flatpak-build-dir \
+            src/PRoCon.UI/packaging/flatpak/io.github.AdKats.PRoCon.yml
+
+      - name: Create Flatpak bundle
+        run: |
+          mkdir -p src/PRoCon.UI/packaging/flatpak/dist
+          flatpak build-bundle flatpak-repo \
+            src/PRoCon.UI/packaging/flatpak/dist/PRoCon.flatpak \
+            io.github.AdKats.PRoCon
+
+      - name: Upload Flatpak artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Flatpak
+          path: src/PRoCon.UI/packaging/flatpak/dist/*.flatpak
+          archive: false

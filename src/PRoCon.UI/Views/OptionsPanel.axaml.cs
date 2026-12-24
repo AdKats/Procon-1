@@ -15,15 +15,6 @@ namespace PRoCon.UI.Views
     {
         private PRoConApplication _application;
 
-        /// <summary>
-        /// Callback set by MainWindow to trigger an update check.
-        /// </summary>
-        public Action OnForceUpdateCheck { get; set; }
-
-        /// <summary>
-        /// Callback set by MainWindow to open the What's New dialog.
-        /// </summary>
-        public Action OnOpenWhatsNewDialog { get; set; }
         public Action OnLanguageSwitched { get; set; }
 
         public OptionsPanel()
@@ -64,17 +55,8 @@ namespace PRoCon.UI.Views
             var saveApiKeyBtn = this.FindControl<Button>("SaveApiKeyButton");
             if (saveApiKeyBtn != null) saveApiKeyBtn.Content = Services.Loc.T("options.proxycheck.save", "Save API Key");
 
-            var whatsNewLabel = this.FindControl<TextBlock>("WhatsNewSectionLabel");
-            if (whatsNewLabel != null) whatsNewLabel.Text = Services.Loc.T("options.updates.whatsnew", "What's New");
-
-            var releaseNotesBtn = this.FindControl<Button>("ViewReleaseNotesButton");
-            if (releaseNotesBtn != null) releaseNotesBtn.Content = Services.Loc.T("options.updates.whatsnew", "VIEW RELEASE NOTES");
-
             var aboutLabel = this.FindControl<TextBlock>("AboutSectionLabel");
             if (aboutLabel != null) aboutLabel.Text = Services.Loc.T("options.about", "About PRoCon");
-
-            var checkUpdateBtn = this.FindControl<Button>("CheckUpdateButton");
-            if (checkUpdateBtn != null) checkUpdateBtn.Content = Services.Loc.T("options.updates.check", "CHECK FOR UPDATES");
         }
 
         public void SetClient(PRoConClient client)
@@ -143,7 +125,7 @@ namespace PRoCon.UI.Views
                 string vStr = Assembly.GetEntryAssembly()?
                     .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
                     .InformationalVersion;
-                // Strip build metadata (+commit hash) that .NET appends
+                // Strip git metadata appended to InformationalVersion by Directory.Build.targets
                 if (!string.IsNullOrEmpty(vStr))
                 {
                     int plusIdx = vStr.IndexOf('+');
@@ -155,6 +137,14 @@ namespace PRoCon.UI.Views
                     vStr = ver != null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.0.0";
                 }
                 versionText.Text = $"PRoCon Frostbite v{vStr}";
+            }
+
+            var gitInfoText = this.FindControl<TextBlock>("GitInfoText");
+            if (gitInfoText != null)
+            {
+                gitInfoText.Text = $"Branch: {GitInfo.Branch}\n" +
+                                   $"Commit: {GitInfo.CommitHash}+{GitInfo.CommitDate}\n" +
+                                   $"Is dirty build: {GitInfo.IsDirty}";
             }
 
             // Runtime info
@@ -257,27 +247,6 @@ namespace PRoCon.UI.Views
                 status.Text = string.IsNullOrEmpty(key)
                     ? "Using free tier (1,000 queries/day). Key cleared."
                     : "API key saved. Using paid tier.";
-        }
-
-        private void OnOpenWhatsNew(object sender, RoutedEventArgs e)
-        {
-            OnOpenWhatsNewDialog?.Invoke();
-        }
-
-        private void OnCheckForUpdates(object sender, RoutedEventArgs e)
-        {
-            var statusText = this.FindControl<TextBlock>("UpdateCheckStatusText");
-            if (statusText != null) statusText.Text = "Checking...";
-
-            if (OnForceUpdateCheck != null)
-            {
-                OnForceUpdateCheck();
-                if (statusText != null) statusText.Text = "Check triggered — see banner if update found.";
-            }
-            else
-            {
-                if (statusText != null) statusText.Text = "Update checker not available.";
-            }
         }
     }
 }

@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -35,11 +36,6 @@ namespace PRoCon.UI.Views
         // Adaptive polling: 1-second master tick, per-server schedule (5s–30s)
         private DispatcherTimer _playerListTimer;
         private readonly Dictionary<string, ConnectionHealthTracker> _healthTrackers = new Dictionary<string, ConnectionHealthTracker>(StringComparer.OrdinalIgnoreCase);
-
-        // Update checker
-        private PRoCon.Core.Updates.UpdateChecker _updateChecker;
-        private string _pendingInstallerPath;
-        private string _appVersion = "2.0.0";
 
         // Console command history & autocomplete
         private readonly List<string> _commandHistory = new List<string>();
@@ -145,12 +141,6 @@ namespace PRoCon.UI.Views
         private Grid _teamGrid;
         private TextBox _consoleInput;
         private ListBox _consoleSuggestions;
-        private Border _updateBanner;
-        private TextBlock _updateBannerText;
-        private Avalonia.Controls.ProgressBar _updateProgressBar;
-        private Button _updateInstallButton;
-        private Button _updateLaterButton;
-
         // Array-cached controls for indexed lookups
         private Border[] _tabs; // Tab0..Tab13
         private ListBox[] _teamLists; // TeamList1..TeamList4
@@ -246,11 +236,6 @@ namespace PRoCon.UI.Views
             _teamGrid = this.FindControl<Grid>("TeamGrid");
             _consoleInput = this.FindControl<TextBox>("ConsoleInput");
             _consoleSuggestions = this.FindControl<ListBox>("ConsoleSuggestions");
-            _updateBanner = this.FindControl<Border>("UpdateBanner");
-            _updateBannerText = this.FindControl<TextBlock>("UpdateBannerText");
-            _updateProgressBar = this.FindControl<Avalonia.Controls.ProgressBar>("UpdateProgressBar");
-            _updateInstallButton = this.FindControl<Button>("UpdateInstallButton");
-            _updateLaterButton = this.FindControl<Button>("UpdateLaterButton");
 
             // Array-cached controls
             _tabs = new Border[16];
@@ -306,6 +291,10 @@ namespace PRoCon.UI.Views
             {
                 PRoCon.Core.Logging.PRoConLogSetup.Initialize(enableConsole: true);
 
+                var log = PRoConLog.CreateLogger("PRoCon.UI");
+                log.LogInformation("Commit: {Branch}+{Hash}+{Date}", GitInfo.Branch, GitInfo.CommitHash, GitInfo.CommitDate);
+                log.LogInformation("Is dirty build: {Dirty}", GitInfo.IsDirty);
+
                 // Create panel instances
                 _mapListPanel = new MapListPanel();
                 _banListPanel = new BanListPanel();
@@ -325,8 +314,6 @@ namespace PRoCon.UI.Views
                 _punkBusterPanel = new PunkBusterPanel();
                 _textChatModerationPanel = new TextChatModerationPanel();
                 _optionsPanel = new OptionsPanel();
-                _optionsPanel.OnForceUpdateCheck = () => _updateChecker?.ForceCheck();
-                _optionsPanel.OnOpenWhatsNewDialog = () => OnWhatsNewClick(null, null);
                 _optionsPanel.OnLanguageSwitched = OnLanguageSwitched;
             }
             catch (Exception ex)
@@ -349,7 +336,6 @@ namespace PRoCon.UI.Views
         protected override void OnClosing(Avalonia.Controls.WindowClosingEventArgs e)
         {
             _playerListTimer?.Stop();
-            _updateChecker?.Dispose();
 
             // Cancel all pending retry tasks
             foreach (var cts in _retryTokens.Values)
@@ -495,28 +481,14 @@ namespace PRoCon.UI.Views
                     string infoVersion = System.Reflection.Assembly.GetEntryAssembly()?
                         .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?
                         .InformationalVersion ?? "2.0.0";
-                    // Strip build metadata (+commit hash) that .NET appends
+                    // Strip git metadata appended to InformationalVersion by Directory.Build.targets
                     int plusIdx = infoVersion.IndexOf('+');
                     if (plusIdx >= 0)
                         infoVersion = infoVersion.Substring(0, plusIdx);
-                    _appVersion = infoVersion;
                     var versionRun = Avalonia.Controls.NameScope.GetNameScope(this)?.Find<Avalonia.Controls.Documents.Run>("VersionRun");
-                    if (versionRun != null) versionRun.Text = $"v{_appVersion}";
-
-                    // Only run update checker for tagged releases (contain a hyphen like "2.0.0-alpha.8")
-                    // Dev builds report "2.0.0" which will never match a release tag
-                    bool isTaggedRelease = infoVersion.Contains("-");
-                    if (isTaggedRelease)
-                    {
-                        _updateChecker = new PRoCon.Core.Updates.UpdateChecker(infoVersion, includePreReleases: true);
-                        _updateChecker.UpdateAvailable += OnUpdateAvailable;
-                        _updateChecker.StartPeriodicCheck();
-                    }
-                    // Show What's New dialog after a short delay if version is newer than dismissed
-                    Avalonia.Threading.DispatcherTimer.RunOnce(() => ShowWhatsNewIfNeeded(),
-                        TimeSpan.FromSeconds(2));
+                    if (versionRun != null) versionRun.Text = $"v{infoVersion}-{GitInfo.CommitShortHash}";
                 }
-                catch { /* Update checker init failure must not block startup */ }
+                catch { }
             }
             catch (Exception ex)
             {
@@ -561,144 +533,6 @@ namespace PRoCon.UI.Views
             // Refresh dashboard cards every 5 seconds when visible
             if (_disconnectedOverlay?.IsVisible == true && now.Second % 5 == 0)
                 RefreshDashboardCards();
-        }
-
-        // --- Update Checker ---
-
-        private void OnUpdateAvailable(PRoCon.Core.Updates.UpdateInfo update)
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                ShowUpdateBanner($"PRoCon {update.Version} is available — downloading...");
-                _ = DownloadAndPromptUpdate(update);
-            });
-        }
-
-        private async System.Threading.Tasks.Task DownloadAndPromptUpdate(PRoCon.Core.Updates.UpdateInfo update)
-        {
-            try
-            {
-                var progress = new Progress<double>(p =>
-                {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (_updateProgressBar != null)
-                        {
-                            _updateProgressBar.IsVisible = true;
-                            _updateProgressBar.Value = p * 100;
-                        }
-                    });
-                });
-
-                string installerPath = await _updateChecker.DownloadInstallerAsync(update, progress);
-
-                if (!string.IsNullOrEmpty(installerPath) && System.IO.File.Exists(installerPath))
-                {
-                    _pendingInstallerPath = installerPath;
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        ShowUpdateBanner($"PRoCon {update.Version} ready to install");
-                        if (_updateProgressBar != null) _updateProgressBar.IsVisible = false;
-                        if (_updateInstallButton != null) _updateInstallButton.IsVisible = true;
-                        if (_updateLaterButton != null) _updateLaterButton.IsVisible = true;
-                    });
-                }
-                else
-                {
-                    Dispatcher.UIThread.Post(() =>
-                        ShowUpdateBanner($"PRoCon {update.Version} available — visit GitHub to download"));
-                }
-            }
-            catch
-            {
-                Dispatcher.UIThread.Post(() =>
-                    ShowUpdateBanner($"PRoCon {update.Version} available — visit GitHub to download"));
-            }
-        }
-
-        private void ShowUpdateBanner(string message)
-        {
-            if (_updateBanner != null)
-                _updateBanner.IsVisible = true;
-            if (_updateBannerText != null)
-                _updateBannerText.Text = message;
-        }
-
-        // --- What's New ---
-
-        private async void ShowWhatsNewIfNeeded()
-        {
-            if (_updateChecker == null) return;
-
-            try
-            {
-                string dismissed = _application?.OptionsSettings?.DismissedChangelogVersion ?? "";
-                bool shouldShow = string.IsNullOrEmpty(dismissed);
-
-                if (!shouldShow && PRoCon.Core.Updates.SemanticVersion.TryParse(_appVersion, out var current)
-                    && PRoCon.Core.Updates.SemanticVersion.TryParse(dismissed, out var dismissedVer))
-                {
-                    shouldShow = current > dismissedVer;
-                }
-
-                if (!shouldShow) return;
-
-                var releases = await _updateChecker.GetRecentReleasesAsync();
-                if (releases == null || releases.Count == 0) return;
-
-                var dialog = new WhatsNewDialog(releases, _appVersion)
-                {
-                    IsFirstShow = true,
-                    OnDismiss = () =>
-                    {
-                        if (_application?.OptionsSettings != null)
-                            _application.OptionsSettings.DismissedChangelogVersion = _appVersion;
-                    }
-                };
-                await dialog.ShowDialog(this);
-            }
-            catch { }
-        }
-
-        private async void OnWhatsNewClick(object sender, Avalonia.Input.PointerPressedEventArgs e)
-        {
-            if (_updateChecker == null) return;
-
-            try
-            {
-                var releases = await _updateChecker.GetRecentReleasesAsync();
-                if (releases == null || releases.Count == 0) return;
-
-                var dialog = new WhatsNewDialog(releases, _appVersion)
-                {
-                    IsFirstShow = false
-                };
-                await dialog.ShowDialog(this);
-            }
-            catch { }
-        }
-
-        private void OnUpdateInstall(object sender, RoutedEventArgs e)
-        {
-            if (!string.IsNullOrEmpty(_pendingInstallerPath) && System.IO.File.Exists(_pendingInstallerPath))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = _pendingInstallerPath,
-                        UseShellExecute = true
-                    });
-                    Close();
-                }
-                catch { }
-            }
-        }
-
-        private void OnUpdateLater(object sender, RoutedEventArgs e)
-        {
-            if (_updateBanner != null)
-                _updateBanner.IsVisible = false;
         }
 
         private void EnsureServer(string host, ushort port, string password, bool autoConnect = true)
@@ -1357,7 +1191,7 @@ namespace PRoCon.UI.Views
             // Deselect server, show landing page
             _selectedServer = null;
             ClearServerContext();
-            UpdateStatus("TextSecondaryBrush", $"PRoCon Frostbite v{_appVersion}");
+            UpdateStatus("TextSecondaryBrush", $"PRoCon Frostbite v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "2.0.0"}");
             UpdateSidebarButtons();
             UpdateContentVisibility();
             RefreshDashboardCards();
@@ -2071,22 +1905,27 @@ namespace PRoCon.UI.Views
 
             if (_chatLog != null) _chatLog.Text = "";
 
-            if (_consoleLogList != null) _consoleLogList.ItemsSource = null;
+            if (_consoleLogList != null)
+                _consoleLogList.ItemsSource = new List<string>();
 
-            if (_killFeedList != null) _killFeedList.ItemsSource = null;
+            if (_killFeedList != null)
+                _killFeedList.ItemsSource = new List<string>();
 
             // Clear team panels
             for (int t = 0; t < 4; t++)
             {
-                if (_teamLists[t] != null) _teamLists[t].ItemsSource = null;
+                if (_teamLists[t] != null)
+                    _teamLists[t].ItemsSource = new List<object>();
                 if (_teamHeaders[t] != null) _teamHeaders[t].Text = $"Team {t + 1} (0)";
             }
 
             // Clear spectator/commander panels
-            if (_spectatorList != null) _spectatorList.ItemsSource = null;
+            if (_spectatorList != null)
+                _spectatorList.ItemsSource = new List<PlayerDisplayInfo>();
             if (_spectatorHeader != null) _spectatorHeader.Text = "Spectators (0)";
             if (_spectatorPanel != null) _spectatorPanel.IsVisible = false;
-            if (_commanderList != null) _commanderList.ItemsSource = null;
+            if (_commanderList != null)
+                _commanderList.ItemsSource = new List<PlayerDisplayInfo>();
             if (_commanderHeader != null) _commanderHeader.Text = "Commanders (0)";
             if (_commanderPanel != null) _commanderPanel.IsVisible = false;
 
@@ -3178,8 +3017,9 @@ namespace PRoCon.UI.Views
 
                 if (_teamLists[t] != null)
                 {
-                    _teamLists[t].ItemsSource = null;
-
+                    // Never bind to the mutable TeamPlayers list directly: it is
+                    // cleared and repopulated before this method runs, which leaves
+                    // Avalonia's selection indices pointing past the end of the view.
                     if (entry.GroupBySquad)
                     {
                         // Build mixed list with squad headers interleaved
@@ -3205,7 +3045,7 @@ namespace PRoCon.UI.Views
                         // Restore fixed template for flat view
                         if (_teamLists[t].ItemTemplate == null)
                             _teamLists[t].ItemTemplate = (Avalonia.Controls.Templates.IDataTemplate)this.FindResource("PlayerItemTemplate");
-                        _teamLists[t].ItemsSource = players;
+                        _teamLists[t].ItemsSource = players.ToList();
                     }
 
                     // Restore selections by name
@@ -3243,8 +3083,7 @@ namespace PRoCon.UI.Views
             // Spectators
             if (_spectatorList != null)
             {
-                _spectatorList.ItemsSource = null;
-                _spectatorList.ItemsSource = entry.Spectators;
+                _spectatorList.ItemsSource = entry.Spectators.ToList();
                 if (selectedNames.Count > 0)
                     foreach (var p in entry.Spectators)
                         if (selectedNames.Contains(p.Name))
@@ -3258,8 +3097,7 @@ namespace PRoCon.UI.Views
             // Commanders
             if (_commanderList != null)
             {
-                _commanderList.ItemsSource = null;
-                _commanderList.ItemsSource = entry.Commanders;
+                _commanderList.ItemsSource = entry.Commanders.ToList();
                 if (selectedNames.Count > 0)
                     foreach (var p in entry.Commanders)
                         if (selectedNames.Contains(p.Name))
